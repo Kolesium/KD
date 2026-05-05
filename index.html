@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>death</title>
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #000;
+            font-family: 'Courier New', monospace;
+            color: #f2f2f2;
+            user-select: none;
+            cursor: none;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        #clickOverlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #000;
+            z-index: 9999;
+            display: flex; align-items: center; justify-content: center;
+            transition: opacity 0.5s ease;
+            cursor: none;
+        }
+        #clickOverlay.fade-out { opacity: 0; pointer-events: none; }
+
+        .click-text {
+            font-size: 48px; font-weight: 700; letter-spacing: 0.1em;
+            text-transform: uppercase;
+            animation: glowPulse 2s ease-in-out infinite alternate;
+        }
+        @keyframes glowPulse {
+            0% { text-shadow: 0 0 10px #fff, 0 0 20px #fff, 0 0 40px #fff; }
+            100% { text-shadow: 0 0 20px #fff, 0 0 40px #fff, 0 0 80px #fff; }
+        }
+
+        #mainContent { display: none; width: 100%; height: 100%; position: relative; }
+
+        .hanging-girl {
+            position: fixed;
+            top: 0; right: 250px; z-index: 1;
+            width: auto; height: 800px;
+            object-fit: contain; object-position: top right;
+            opacity: 0.9; filter: drop-shadow(0 0 20px #000);
+            pointer-events: none;
+            transform-origin: top center;
+            animation: swing 3.5s ease-in-out infinite alternate;
+        }
+        @keyframes swing {
+            0% { transform: rotate(-6.5deg); }
+            100% { transform: rotate(6.5deg); }
+        }
+
+        .profiles-wrapper {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .profiles-row {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .profile-item {
+            display: flex; flex-direction: column; align-items: center; text-align: center;
+        }
+
+        .profile-container {
+            width: 200px; height: 200px;
+            border: 2px solid rgba(255,255,255,0.4);
+            border-radius: 4px; overflow: hidden;
+            transition: border-color 0.3s, box-shadow 0.3s, transform 0.3s;
+            background: #000;
+            cursor: pointer; margin-bottom: 8px;
+        }
+        .profile-container:hover {
+            border-color: #fff;
+            box-shadow: 0 0 15px 3px rgba(255,255,255,0.7), 0 0 40px 5px rgba(255,255,255,0.3);
+            transform: scale(1.02);
+        }
+        .profile-container img {
+            width: 100%; height: 100%; object-fit: cover; pointer-events: none;
+        }
+
+        .profile-name {
+            font-size: 18px; letter-spacing: 0.08em; opacity: 0.85;
+            text-shadow: 0 0 10px rgba(255,255,255,0.5); pointer-events: none;
+        }
+
+        .x-divider {
+            font-size: 32px; font-weight: bold; opacity: 0.4; color: #fff;
+            user-select: none; pointer-events: none;
+        }
+
+        .tracking-eye {
+            width: 140px;
+            height: auto;
+            filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.8)) 
+                    drop-shadow(0 0 25px rgba(255, 255, 255, 0.5));
+            pointer-events: none;
+            margin-bottom: 8px;
+        }
+        .tracking-eye svg {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.75); z-index: 200;
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.3s;
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+
+        .modal-box {
+            background: #0a0a0a; border: 2px solid #fff; border-radius: 12px;
+            padding: 40px 25px; width: auto; max-width: 90vw;
+            box-shadow: 0 0 25px rgba(255,255,255,0.6), 0 0 60px rgba(255,255,255,0.3);
+            display: flex; gap: 30px; align-items: center; justify-content: center;
+            position: relative;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .modal-overlay.active .modal-box { transform: scale(1); }
+
+        .modal-close {
+            position: absolute; top: 8px; right: 14px;
+            font-size: 24px; color: #fff; opacity: 0.6; cursor: pointer;
+            transition: opacity 0.2s, transform 0.2s;
+        }
+        .modal-close:hover { opacity: 1; transform: scale(1.1); }
+
+        .modal-left, .modal-right {
+            flex: 0 0 auto;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            text-align: center;
+        }
+
+        .modal-left .profile-thumb {
+            width: 100px; height: 100px; border-radius: 8px; overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.3); margin-bottom: 12px;
+            transition: transform 0.3s;
+        }
+        .modal-left .profile-thumb img { width: 100%; height: 100%; object-fit: cover; }
+        .modal-left h3 { margin: 0 0 6px; font-size: 22px; }
+        .modal-left .bio {
+            font-size: 14px; opacity: 0.7; line-height: 1.4; max-width: 200px;
+            min-height: 40px;
+            position: relative;
+            display: inline-block;
+        }
+        .bio.typing::after {
+            content: '|';
+            animation: blink 0.8s infinite;
+            color: #fff;
+            font-weight: bold;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        .social-link {
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 8px; padding: 10px 20px;
+            color: #fff; font-size: 16px; letter-spacing: 0.03em;
+            transition: all 0.3s; text-decoration: none;
+            width: 160px; margin: 0 auto; cursor: pointer;
+        }
+        .social-link:hover {
+            background: rgba(255,255,255,0.1); border-color: #fff;
+            box-shadow: 0 0 12px rgba(255,255,255,0.4); transform: scale(1.02);
+        }
+
+        .modal-box.delirium-glitch {
+            animation: glitch-shake 0.3s infinite linear, glitch-flicker 0.1s infinite steps(2);
+        }
+        .modal-box.delirium-glitch .modal-left h3,
+        .modal-box.delirium-glitch .modal-left .bio {
+            animation: text-glitch 0.2s infinite linear;
+        }
+        @keyframes glitch-shake {
+            0% { transform: translate(0); }
+            20% { transform: translate(-2px, 1px); }
+            40% { transform: translate(2px, -1px); }
+            60% { transform: translate(-1px, 2px); }
+            80% { transform: translate(1px, -2px); }
+            100% { transform: translate(0); }
+        }
+        @keyframes glitch-flicker {
+            0%   { opacity: 1; }
+            10%  { opacity: 0.8; }
+            20%  { opacity: 1; }
+            30%  { opacity: 0.6; }
+            40%  { opacity: 1; }
+            50%  { opacity: 0.7; }
+            60%  { opacity: 1; }
+            70%  { opacity: 0.9; }
+            80%  { opacity: 0.5; }
+            90%  { opacity: 1; }
+            100% { opacity: 1; }
+        }
+        @keyframes text-glitch {
+            0%   { text-shadow: 2px 0 red, -2px 0 blue; }
+            50%  { text-shadow: -2px 0 red, 2px 0 blue; }
+            100% { text-shadow: 2px 0 red, -2px 0 blue; }
+        }
+
+        .cursor-star {
+            position: fixed;
+            left: 0; top: 0;
+            z-index: 99999;
+            width: 14px; height: 14px;
+            pointer-events: none;
+            transform: translate3d(-50px, -50px, 0);
+        }
+        .cursor-star svg {
+            display: block;
+            width: 100%; height: 100%;
+            fill: none; stroke: #ffffff;
+            stroke-width: 2.2; stroke-linejoin: round;
+        }
+
+        .cursor-ghost {
+            position: fixed;
+            left: 0; top: 0;
+            z-index: 99997;
+            width: 20px; height: 20px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .cursor-ghost svg {
+            display: block;
+            width: 100%; height: 100%;
+            fill: none; stroke: rgba(255,255,255,0.45);
+            stroke-width: 1.8; stroke-linejoin: round;
+        }
+
+        #trailCanvas {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 99998;
+        }
+
+        .volume-control {
+            position: fixed;
+            top: 20px; left: 20px;
+            z-index: 1000;
+            display: flex; flex-direction: column; align-items: center;
+            cursor: none;
+        }
+
+        .volume-icon {
+            width: 28px; height: 28px; position: relative;
+            opacity: 0.85; transition: opacity 0.2s, filter 0.2s;
+            filter: drop-shadow(0 0 6px rgba(255,255,255,0.8));
+            cursor: pointer;
+        }
+        .volume-icon:hover { opacity: 1; filter: drop-shadow(0 0 12px rgba(255,255,255,1)); }
+        .volume-icon svg {
+            width: 100%; height: 100%; fill: none; stroke: #fff;
+            stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+        }
+
+        .mute-slash {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            stroke: #ff4444; stroke-width: 2.5; display: none;
+        }
+        .volume-icon.muted .mute-slash { display: block; }
+        .volume-icon.muted .speaker-paths { opacity: 0.5; }
+
+        .volume-slider-container {
+            position: relative; width: 4px; height: 0; margin-top: 8px;
+            background: rgba(255,255,255,0.2); border-radius: 2px;
+            transition: height 0.2s ease; overflow: visible;
+        }
+        .volume-control:hover .volume-slider-container { height: 120px; }
+
+        .volume-slider-track {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: transparent; cursor: pointer;
+        }
+        .volume-slider-fill {
+            position: absolute; bottom: 0; left: 0; width: 100%;
+            background: #fff; border-radius: 2px; transition: height 0.05s linear;
+        }
+        .volume-handle {
+            position: absolute; left: 50%; transform: translate(-50%, 50%);
+            width: 10px; height: 10px; background: #fff; border-radius: 50%;
+            cursor: pointer; box-shadow: 0 0 8px rgba(255,255,255,0.5);
+            transition: bottom 0.05s linear;
+        }
+
+        .ghost-eye {
+            position: fixed;
+            z-index: 500;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.08s ease;
+            width: 40px;
+            height: 24px;
+            filter: drop-shadow(0 0 10px rgba(255, 0, 0, 0.5));
+        }
+
+
+        @media (max-width: 900px) {
+            .hanging-girl {
+                height: auto;
+                max-height: 45vh;
+                right: -10px;
+                top: 10px;
+                max-width: 50vw;
+                object-position: top right;
+                filter: drop-shadow(0 0 12px #000);
+            }
+
+            .profiles-wrapper {
+                top: 58%;
+            }
+            .profiles-row {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .profile-container {
+                width: 130px;
+                height: 130px;
+            }
+
+            .x-divider {
+                font-size: 24px;
+                margin: 2px 0;
+            }
+
+            .profile-name {
+                font-size: 15px;
+            }
+
+            .tracking-eye {
+                width: 100px;
+                margin-bottom: 4px;
+            }
+
+            .volume-control {
+                top: 12px;
+                left: 10px;
+            }
+            .volume-icon {
+                width: 24px;
+                height: 24px;
+            }
+
+            .modal-box {
+                flex-direction: column;
+                gap: 16px;
+                padding: 28px 18px;
+            }
+            .modal-left, .modal-right {
+                width: 100%;
+            }
+            .modal-left .profile-thumb {
+                width: 80px;
+                height: 80px;
+            }
+            .modal-left h3 {
+                font-size: 20px;
+            }
+            .modal-left .bio {
+                font-size: 13px;
+            }
+            .social-link {
+                width: 90%;
+                font-size: 14px;
+                padding: 10px 14px;
+            }
+
+            .cursor-star, .cursor-ghost {
+                display: none;
+            }
+
+            .click-text {
+                font-size: 32px;
+            }
+        }
+
+        @media (any-pointer: coarse) {
+            .volume-slider-container {
+                height: 120px !important;
+            }
+            .volume-control:hover .volume-slider-container {
+                height: 120px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .hanging-girl {
+                max-height: 35vh;
+                right: -5px;
+                max-width: 55vw;
+            }
+            .profile-container {
+                width: 100px;
+                height: 100px;
+            }
+            .x-divider {
+                font-size: 20px;
+            }
+            .profile-name {
+                font-size: 13px;
+                letter-spacing: 0.04em;
+            }
+            .tracking-eye {
+                width: 80px;
+            }
+            .click-text {
+                font-size: 24px;
+            }
+            .modal-box {
+                padding: 20px 12px;
+            }
+            .social-link {
+                font-size: 13px;
+                padding: 8px 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="clickOverlay"><span class="click-text">CLICK ME</span></div>
+
+    <div class="cursor-star" id="cursorStar">
+        <svg viewBox="0 0 14 14">
+            <path d="M7 0 L8 5 L13 6 L9 10 L10 14 L7 12 L4 14 L5 10 L1 6 L6 5 Z" />
+        </svg>
+    </div>
+
+    <div class="cursor-ghost" id="cursorGhost">
+        <svg viewBox="0 0 14 14">
+            <path d="M7 0 L8 5 L13 6 L9 10 L10 14 L7 12 L4 14 L5 10 L1 6 L6 5 Z" />
+        </svg>
+    </div>
+
+    <div id="mainContent">
+        <img src="girl.png" class="hanging-girl" id="hangingGirl" alt="" />
+
+        <div class="volume-control" id="volumeControl">
+            <div class="volume-icon" id="volumeIcon">
+                <svg viewBox="0 0 24 24" class="speaker-paths">
+                    <path d="M3 9L3 15L7 15L12 20L12 4L7 9L3 9Z" />
+                    <path d="M16 7.5C17.5 9 17.5 11.5 16 13" />
+                    <path d="M19 4.5C22 7 22 14 19 16.5" />
+                </svg>
+                <svg viewBox="0 0 24 24" class="mute-slash">
+                    <line x1="2" y1="2" x2="22" y2="22" />
+                </svg>
+            </div>
+            <div class="volume-slider-container" id="volumeSliderContainer">
+                <div class="volume-slider-track" id="volumeTrack">
+                    <div class="volume-slider-fill" id="volumeFill"></div>
+                    <div class="volume-handle" id="volumeHandle"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="profiles-wrapper">
+            <!-- Eye with eyelids -->
+            <div class="tracking-eye" id="trackingEye">
+                <svg viewBox="0 0 280 170" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M10 85 Q140 -10 270 85" fill="none" stroke="#ffffff" stroke-width="3" />
+                    <path d="M10 85 Q140 180 270 85" fill="none" stroke="#ffffff" stroke-width="3" />
+                    <circle cx="140" cy="85" r="38" fill="none" stroke="#ffffff" stroke-width="2" />
+                    <g id="irisGroup">
+                        <circle cx="140" cy="85" r="14" fill="#ffffff" />
+                    </g>
+                </svg>
+            </div>
+
+            <div class="profiles-row">
+                <div class="profile-item">
+                    <div class="profile-container" id="profileClickTarget1">
+                        <img src="profile.png" alt="Profile 1" />
+                    </div>
+                    <span class="profile-name" id="profileName1">Kolesium</span>
+                </div>
+                <div class="x-divider">X</div>
+                <div class="profile-item">
+                    <div class="profile-container" id="profileClickTarget2">
+                        <img src="delirium.png" alt="Profile 2" />
+                    </div>
+                    <span class="profile-name" id="profileName2">delirium</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-overlay" id="socialsModal">
+            <div class="modal-box">
+                <span class="modal-close" id="closeSocialsBtn">&times;</span>
+                <div class="modal-left">
+                    <div class="profile-thumb"><img src="profile.png" alt="Profile" /></div>
+                    <h3 id="socialsName">Kolesium</h3>
+                    <p class="bio" id="socialsBio"></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-overlay" id="deliriumModal">
+            <div class="modal-box delirium-glitch">
+                <span class="modal-close" id="closeDeliriumBtn">&times;</span>
+                <div class="modal-left">
+                    <div class="profile-thumb"><img src="delirium.png" alt="delirium" /></div>
+                    <h3 id="deliriumName">delirium</h3>
+                    <p class="bio" id="deliriumBio"></p>
+                </div>
+            </div>
+        </div>
+
+        <audio id="bgAudio" loop preload="auto">
+            <source src="music.m4a" type="audio/mpeg" />
+        </audio>
+    </div>
+
+    <canvas id="trailCanvas"></canvas>
+
+    <script>
+
+    const MAX_PUPIL_DISTANCE = 17;  
+    const GHOST_EYE_LIFETIME = 180; 
+    const SWING_DECREASE_INTERVAL = 30000; 
+    const SWING_FACTOR = 0.97;    
+    const MIN_SWING_DURATION = 1.5;  
+
+
+    (function() {
+        const evilMessages = [
+            "I can see you looking at me.",
+            "Don't dig too deep.",
+            "You shouldn't be here.",
+            "She never left.",
+            "The rope is tight.",
+            "01001000 01100101 01101100 01110000",
+            "HUSH.",
+            "Run.",
+            "Why did you open this?",
+            "Your IP is logged."
+        ];
+
+        const originalLog = console.log;
+        let devToolsOpen = false;
+        let spamInterval = null;
+
+        function checkDevTools() {
+            const threshold = 150;
+            if (window.outerWidth - window.innerWidth > threshold ||
+                window.outerHeight - window.innerHeight > threshold) {
+                if (!devToolsOpen) {
+                    devToolsOpen = true;
+                    console.log = function(...args) {
+                        if (Math.random() < 0.3) {
+                            originalLog.call(console, evilMessages[Math.floor(Math.random() * evilMessages.length)]);
+                        } else {
+                            originalLog.call(console, ...args);
+                        }
+                    };
+                    if (!window['inspector']) {
+                        Object.defineProperty(window, 'inspector', {
+                            get: function() { return "I'm watching."; },
+                            set: function() { throw new Error("Nice try."); }
+                        });
+                    }
+                    spamInterval = setInterval(() => {
+                        if (devToolsOpen) {
+                            originalLog.call(console, evilMessages[Math.floor(Math.random() * evilMessages.length)]);
+                        }
+                    }, 5000);
+                }
+            } else if (devToolsOpen) {
+                devToolsOpen = false;
+                console.log = originalLog;
+                if (spamInterval) {
+                    clearInterval(spamInterval);
+                    spamInterval = null;
+                }
+                delete window.inspector;
+            }
+        }
+
+        setInterval(checkDevTools, 1000);
+
+    })();
+
+
+    (function() {
+        const star = document.getElementById('cursorStar');
+        const ghost = document.getElementById('cursorGhost');
+        const girl = document.getElementById('hangingGirl');
+        const canvas = document.getElementById('trailCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let mouseX = -100, mouseY = -100;
+        let ghostX = -100, ghostY = -100;
+        let frameIdGhost = null;
+        let frameIdTrail = null;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Pointer move handler
+        function onMouseMove(e) {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+            star.style.transform = `translate3d(${mouseX - 7}px, ${mouseY - 7}px, 0)`;
+            trailPoints.push({ x: e.clientX, y: e.clientY, alpha: 1.0 });
+            if (trailPoints.length > MAX_TRAIL_LENGTH) trailPoints.shift();
+        }
+        window.addEventListener('mousemove', onMouseMove);
+
+        function updateGhost() {
+            let near = false;
+            if (girl && mouseX !== -100) {
+                const rect = girl.getBoundingClientRect();
+                const expand = 120;
+                if (mouseX >= rect.left - expand && mouseX <= rect.right + expand &&
+                    mouseY >= rect.top - expand && mouseY <= rect.bottom + expand) {
+                    near = true;
+                }
+            }
+            if (near) {
+                ghostX += (mouseX - ghostX) * 0.12;
+                ghostY += (mouseY - ghostY) * 0.12;
+                ghost.style.transform = `translate3d(${ghostX - 10}px, ${ghostY - 10}px, 0)`;
+                ghost.style.opacity = '0.55';
+            } else {
+                ghost.style.opacity = '0';
+            }
+            frameIdGhost = requestAnimationFrame(updateGhost);
+        }
+        frameIdGhost = requestAnimationFrame(updateGhost);
+
+        const MAX_TRAIL_LENGTH = 60;
+        const TRAIL_FADE = 0.95;
+        const trailPoints = [];
+
+        function drawTrail() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let i = 1; i < trailPoints.length; i++) {
+                const p0 = trailPoints[i-1];
+                const p1 = trailPoints[i];
+                p0.alpha *= TRAIL_FADE;
+                if (p0.alpha < 0.02) continue;
+                ctx.beginPath();
+                ctx.moveTo(p0.x, p0.y);
+                ctx.lineTo(p1.x, p1.y);
+                ctx.strokeStyle = `rgba(255, 255, 255, ${p0.alpha * 0.7})`;
+                ctx.lineWidth = 2.2;
+                ctx.lineCap = 'round';
+                ctx.stroke();
+            }
+            while (trailPoints.length && trailPoints[0].alpha < 0.02) trailPoints.shift();
+            frameIdTrail = requestAnimationFrame(drawTrail);
+        }
+        frameIdTrail = requestAnimationFrame(drawTrail);
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            window.removeEventListener('mousemove', onMouseMove);
+            if (frameIdGhost) cancelAnimationFrame(frameIdGhost);
+            if (frameIdTrail) cancelAnimationFrame(frameIdTrail);
+        });
+    })();
+
+ 
+    (function() {
+        const audio = document.getElementById('bgAudio');
+        const icon = document.getElementById('volumeIcon');
+        const track = document.getElementById('volumeTrack');
+        const fill = document.getElementById('volumeFill');
+        const handle = document.getElementById('volumeHandle');
+
+        let isMuted = false;
+        let dragging = false;
+
+        audio.volume = 0.7;
+
+        function updateUI() {
+            const vol = audio.volume;
+            const pct = vol * 100;
+            handle.style.bottom = pct + '%';
+            fill.style.height = pct + '%';
+        }
+
+        function setVolumeFromPosition(clientY) {
+            const rect = track.getBoundingClientRect();
+            const y = clientY - rect.top;
+            const height = rect.height;
+            let vol = 1 - y / height;
+            vol = Math.min(1, Math.max(0, vol));
+            audio.volume = vol;
+            updateUI();
+        }
+        icon.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (isMuted) {
+                const currentFill = parseFloat(fill.style.height) || 70;
+                audio.volume = currentFill / 100;
+                isMuted = false;
+                icon.classList.remove('muted');
+            } else {
+                isMuted = true;
+                audio.volume = 0;
+                icon.classList.add('muted');
+            }
+        });
+
+        function startDrag(e) {
+            if (isMuted) {
+                isMuted = false;
+                icon.classList.remove('muted');
+            }
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            setVolumeFromPosition(clientY);
+            dragging = true;
+        }
+
+        track.addEventListener('mousedown', e => { startDrag(e); e.preventDefault(); });
+        track.addEventListener('touchstart', e => { startDrag(e); e.preventDefault(); }, {passive: false});
+
+        function duringDrag(e) {
+            if (!dragging) return;
+            if (isMuted) {
+                isMuted = false;
+                icon.classList.remove('muted');
+            }
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            setVolumeFromPosition(clientY);
+        }
+
+        window.addEventListener('mousemove', duringDrag);
+        window.addEventListener('touchmove', duringDrag, {passive: false});
+
+        // Stop dragging
+        function stopDrag() {
+            dragging = false;
+        }
+        window.addEventListener('mouseup', stopDrag);
+        window.addEventListener('touchend', stopDrag);
+
+        updateUI();
+
+        // Cleanup
+        window.addEventListener('beforeunload', () => {
+            window.removeEventListener('mousemove', duringDrag);
+            window.removeEventListener('touchmove', duringDrag);
+            window.removeEventListener('mouseup', stopDrag);
+            window.removeEventListener('touchend', stopDrag);
+        });
+    })();
+
+  
+    (function() {
+        const eye = document.getElementById('trackingEye');
+        const irisGroup = document.getElementById('irisGroup');
+        if (!eye || !irisGroup) return;
+
+        let eyeCenterX, eyeCenterY;
+        let boundMove = null;
+
+        function updateEyeCenter() {
+            const rect = eye.getBoundingClientRect();
+            eyeCenterX = rect.left + rect.width / 2;
+            eyeCenterY = rect.top + rect.height / 2;
+        }
+
+        function onMouseMove(e) {
+            if (!eyeCenterX) updateEyeCenter();
+            const dx = e.clientX - eyeCenterX;
+            const dy = e.clientY - eyeCenterY;
+            const distance = Math.min(MAX_PUPIL_DISTANCE, Math.hypot(dx, dy) * 0.08);
+            const angle = Math.atan2(dy, dx);
+            const irisX = Math.cos(angle) * distance;
+            const irisY = Math.sin(angle) * distance;
+            irisGroup.setAttribute('transform', `translate(${irisX}, ${irisY})`);
+        }
+
+        boundMove = onMouseMove; // to remove later
+        window.addEventListener('mousemove', boundMove);
+        window.addEventListener('resize', updateEyeCenter);
+        updateEyeCenter();
+
+        window.addEventListener('beforeunload', () => {
+            window.removeEventListener('mousemove', boundMove);
+            window.removeEventListener('resize', updateEyeCenter);
+        });
+    })();
+
+  
+    function typeWriter(element, text, speed = 50) {
+        if (!element) return;
+        // stop any previous typing
+        if (element._typeInterval) {
+            clearInterval(element._typeInterval);
+            element._typeInterval = null;
+        }
+        element.textContent = '';
+        element.classList.add('typing');
+        let i = 0;
+        const interval = setInterval(() => {
+            if (i < text.length) {
+                element.textContent += text.charAt(i);
+                i++;
+            } else {
+                clearInterval(interval);
+                element._typeInterval = null;
+                element.classList.remove('typing');
+            }
+        }, speed);
+        element._typeInterval = interval;
+    }
+
+    function stopTyping(element) {
+        if (element && element._typeInterval) {
+            clearInterval(element._typeInterval);
+            element._typeInterval = null;
+        }
+        if (element) element.classList.remove('typing');
+    }
+
+
+    (function() {
+        const overlay = document.getElementById('clickOverlay');
+        const main = document.getElementById('mainContent');
+        const audio = document.getElementById('bgAudio');
+
+        const profile1 = document.getElementById('profileClickTarget1');
+        const profile2 = document.getElementById('profileClickTarget2');
+        const modalSocials = document.getElementById('socialsModal');
+        const modalDelirium = document.getElementById('deliriumModal');
+        const closeSocialsBtn = document.getElementById('closeSocialsBtn');
+        const closeDeliriumBtn = document.getElementById('closeDeliriumBtn');
+
+        const socialsBio = document.getElementById('socialsBio');
+        const deliriumBio = document.getElementById('deliriumBio');
+        const socialsName = document.getElementById('socialsName');
+        const deliriumName = document.getElementById('deliriumName');
+        const profileName1 = document.getElementById('profileName1');
+        const profileName2 = document.getElementById('profileName2');
+
+        let initialized = false;
+        let audioStarted = false;
+
+        // Bio texts
+        const bioTextSocials = "anti extortionists are lame";
+        const bioTextDelirium = "D1 fat bitch hater.";
+
+        function initSite() {
+            if (initialized) return;
+            initialized = true;
+            overlay.classList.add('fade-out');
+            setTimeout(() => {
+                overlay.style.display = 'none';
+                main.style.display = 'block';
+                startAudio();
+            }, 500);
+        }
+
+        function startAudio() {
+            if (!audioStarted) {
+                audio.play()
+                    .then(() => { audioStarted = true; })
+                    .catch(() => {}); 
+            }
+        }
+
+        overlay.addEventListener('click', initSite);
+
+        function openModal(modal, bioElement, bioText) {
+            if (!modal || !bioElement) return;
+            modal.classList.add('active');
+            stopTyping(bioElement);          // ensure no overlap
+            typeWriter(bioElement, bioText, 50);
+        }
+
+        function closeModal(modal, bioElement) {
+            if (!modal) return;
+            modal.classList.remove('active');
+            stopTyping(bioElement);
+            if (bioElement) bioElement.textContent = '';
+        }
+
+        profile1.addEventListener('click', () => openModal(modalSocials, socialsBio, bioTextSocials));
+        profile2.addEventListener('click', () => openModal(modalDelirium, deliriumBio, bioTextDelirium));
+
+        closeSocialsBtn.addEventListener('click', () => closeModal(modalSocials, socialsBio));
+        closeDeliriumBtn.addEventListener('click', () => closeModal(modalDelirium, deliriumBio));
+
+        // Close modals when clicking backdrop
+        modalSocials.addEventListener('click', e => {
+            if (e.target === modalSocials) closeModal(modalSocials, socialsBio);
+        });
+        modalDelirium.addEventListener('click', e => {
+            if (e.target === modalDelirium) closeModal(modalDelirium, deliriumBio);
+        });
+
+        const originals = {
+            profileName1: 'Kolesium',
+            profileName2: 'delirium',
+            socialsName: 'Kolesium',
+            socialsBio: bioTextSocials,
+            deliriumName: 'delirium',
+            deliriumBio: bioTextDelirium
+        };
+
+        function scramble(text) {
+            return text.split('').map(ch =>
+                Math.random() < 0.45 ? String.fromCharCode(33 + Math.floor(Math.random() * 94)) : ch
+            ).join('');
+        }
+
+        function corruptElement(el, original) {
+            if (!el || el.classList.contains('typing')) return;
+            el.textContent = scramble(original);
+            setTimeout(() => {
+                // Restore only if not currently typing
+                if (el && !el.classList.contains('typing')) {
+                    el.textContent = original;
+                }
+            }, 100 + Math.random() * 100);
+        }
+
+        const corruptionIntervals = [];
+
+        function addCorruptionInterval(targetEl, original, minDelay, maxDelay) {
+            if (!targetEl) return;
+            const id = setInterval(() => {
+                if (Math.random() < 0.35) corruptElement(targetEl, original);
+            }, minDelay + Math.random() * (maxDelay - minDelay));
+            corruptionIntervals.push(id);
+        }
+
+        addCorruptionInterval(profileName1, originals.profileName1, 2000, 5000);
+        addCorruptionInterval(profileName2, originals.profileName2, 2000, 5000);
+
+        // Modal text (only when modal is active)
+        function modalSpecificCorruption() {
+            if (modalSocials.classList.contains('active')) {
+                if (Math.random() < 0.35) corruptElement(socialsName, originals.socialsName);
+                if (Math.random() < 0.35) corruptElement(socialsBio, originals.socialsBio);
+            }
+            if (modalDelirium.classList.contains('active')) {
+                if (Math.random() < 0.5) corruptElement(deliriumName, originals.deliriumName);
+                if (Math.random() < 0.5) corruptElement(deliriumBio, originals.deliriumBio);
+            }
+        }
+        const modalCorruptionId = setInterval(modalSpecificCorruption, 1200);
+        corruptionIntervals.push(modalCorruptionId);
+
+        // Cleanup on unload
+        window.addEventListener('beforeunload', () => {
+            corruptionIntervals.forEach(id => clearInterval(id));
+        });
+
+    })();
+
+    (function() {
+        function createSVGElement(tag, attrs = {}) {
+            const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+            for (const [key, value] of Object.entries(attrs)) {
+                el.setAttribute(key, value);
+            }
+            return el;
+        }
+
+        function buildGhostEyeSVG() {
+            const svg = createSVGElement('svg', { viewBox: '0 0 40 24' });
+            // Radial gradient for iris
+            const defs = createSVGElement('defs');
+            const radialGradient = createSVGElement('radialGradient', { id: 'iris', cx: '50%', cy: '50%', r: '50%' });
+            radialGradient.appendChild(createSVGElement('stop', { offset: '0%', 'stop-color': '#8b0000' }));
+            radialGradient.appendChild(createSVGElement('stop', { offset: '60%', 'stop-color': '#4a0000' }));
+            radialGradient.appendChild(createSVGElement('stop', { offset: '100%', 'stop-color': '#1a0000' }));
+            defs.appendChild(radialGradient);
+
+            const filter = createSVGElement('filter', { id: 'glow' });
+            const blur = createSVGElement('feGaussianBlur', { stdDeviation: '1.5', result: 'blur' });
+            const merge = createSVGElement('feMerge');
+            merge.appendChild(createSVGElement('feMergeNode', { in: 'blur' }));
+            merge.appendChild(createSVGElement('feMergeNode', { in: 'SourceGraphic' }));
+            filter.appendChild(blur);
+            filter.appendChild(merge);
+            defs.appendChild(filter);
+            svg.appendChild(defs);
+
+            // Eye background
+            svg.appendChild(createSVGElement('ellipse', { cx: '20', cy: '12', rx: '18', ry: '11', fill: '#0a0a0a', stroke: '#111', 'stroke-width': '1' }));
+            svg.appendChild(createSVGElement('ellipse', { cx: '20', cy: '12', rx: '16', ry: '9', fill: '#f5f5f0', opacity: '0.3' }));
+            // Blood vessels
+            svg.appendChild(createSVGElement('path', { d: 'M4 8 Q8 6 12 5', stroke: '#8b0000', 'stroke-width': '0.3', fill: 'none', opacity: '0.6' }));
+            svg.appendChild(createSVGElement('path', { d: 'M28 5 Q32 6 36 8', stroke: '#8b0000', 'stroke-width': '0.3', fill: 'none', opacity: '0.6' }));
+            svg.appendChild(createSVGElement('path', { d: 'M3 14 Q7 15 10 16', stroke: '#8b0000', 'stroke-width': '0.3', fill: 'none', opacity: '0.5' }));
+            svg.appendChild(createSVGElement('path', { d: 'M30 16 Q33 15 37 14', stroke: '#8b0000', 'stroke-width': '0.3', fill: 'none', opacity: '0.5' }));
+            // Iris
+            svg.appendChild(createSVGElement('circle', { cx: '20', cy: '12', r: '5.5', fill: 'url(#iris)', filter: 'url(#glow)' }));
+            // Pupil
+            svg.appendChild(createSVGElement('circle', { cx: '20', cy: '12', r: '2.8', fill: '#000' }));
+            // Highlight
+            svg.appendChild(createSVGElement('circle', { cx: '18', cy: '10', r: '1.2', fill: '#fff', opacity: '0.4' }));
+
+            return svg;
+        }
+
+        let eyeIntervalId = null;
+
+        function createEye() {
+            const eye = document.createElement('div');
+            eye.className = 'ghost-eye';
+            eye.appendChild(buildGhostEyeSVG());
+
+            // Random position along edges
+            const side = Math.floor(Math.random() * 4);
+            let top, left;
+            const margin = 30;
+            switch(side) {
+                case 0: top = margin; left = Math.random() * (window.innerWidth - margin * 2) + margin; break;
+                case 1: top = window.innerHeight - margin - 24; left = Math.random() * (window.innerWidth - margin * 2) + margin; break;
+                case 2: left = margin; top = Math.random() * (window.innerHeight - margin * 2) + margin; break;
+                case 3: left = window.innerWidth - margin - 40; top = Math.random() * (window.innerHeight - margin * 2) + margin; break;
+            }
+            eye.style.top = top + 'px';
+            eye.style.left = left + 'px';
+            document.body.appendChild(eye);
+
+            requestAnimationFrame(() => { eye.style.opacity = '0.25'; });
+            setTimeout(() => {
+                eye.style.opacity = '0';
+                setTimeout(() => eye.remove(), 200);
+            }, GHOST_EYE_LIFETIME);
+        }
+
+        function scheduleEye() {
+            const delay = 6000 + Math.floor(Math.random() * 14000);
+            eyeIntervalId = setTimeout(() => {
+                createEye();
+                if (Math.random() < 0.6) setTimeout(createEye, 200 + Math.random() * 600);
+                scheduleEye();
+            }, delay);
+        }
+        scheduleEye();
+
+        // Cleanup on unload
+        window.addEventListener('beforeunload', () => {
+            if (eyeIntervalId) clearTimeout(eyeIntervalId);
+        });
+    })();
+
+    (function() {
+        let idleTimer;
+        let spoken = false;
+
+        function speakWhisper() {
+            if (spoken) return;
+            spoken = true;
+            if (!window.speechSynthesis) return;
+            const msg = new SpeechSynthesisUtterance("I'm still here");
+            msg.rate = 0.65;
+            msg.pitch = 0.6;
+            msg.volume = 0.35;
+            msg.lang = 'en-US';
+            window.speechSynthesis.cancel();
+            window.speechSynthesis.speak(msg);
+        }
+
+        function resetIdle() {
+            clearTimeout(idleTimer);
+            spoken = false;
+            idleTimer = setTimeout(speakWhisper, 14000);
+        }
+
+        window.addEventListener('mousemove', resetIdle);
+        window.addEventListener('keydown', resetIdle);
+        resetIdle();
+
+        window.addEventListener('beforeunload', () => {
+            clearTimeout(idleTimer);
+        });
+    })();
+
+    (function() {
+        const girl = document.getElementById('hangingGirl');
+        if (!girl) return;
+        let currentDuration = 3.5;
+        let swingInterval = setInterval(() => {
+            currentDuration = Math.max(MIN_SWING_DURATION, currentDuration * SWING_FACTOR);
+            girl.style.animationDuration = currentDuration + 's';
+        }, SWING_DECREASE_INTERVAL);
+
+        window.addEventListener('beforeunload', () => {
+            clearInterval(swingInterval);
+        });
+    })();
+
+    (function() {
+        const originalTitle = document.title;
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                document.title = "don't look behind you";
+            } else {
+                document.title = originalTitle;
+            }
+        });
+    })();
+    </script>
+</body>
+</html>
